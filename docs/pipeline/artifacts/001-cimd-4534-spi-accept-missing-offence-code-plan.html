@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- claude-artifact: created=2026-12-01 project=CIMD-4534 kind=report version=1 -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CIMD-4534 SPI Plan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#071210; --panel:#0c1c19; --panel-2:#103029; --edge:#1d4038;
+    --txt:#9fc7bd; --txt-hi:#e8fff7; --muted:#5f857b;
+    --teal:#2fe6b6; --teal-dim:#179e7c; --cyan:#46d6ff; --gold:#ffce5c; --done:#2fe6b6; --rose:#ff6b8a;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{background:radial-gradient(1000px 500px at 90% -10%,rgba(47,230,182,.07),transparent),var(--bg);
+    color:var(--txt);font-family:'Manrope',system-ui,sans-serif;font-size:15px;line-height:1.65}
+  .wrap{max-width:940px;margin:0 auto;padding:44px 24px 110px}
+  .mono{font-family:'JetBrains Mono',monospace}
+  code{font-family:'JetBrains Mono',monospace;font-size:12.5px;color:var(--txt-hi)}
+
+  header{margin-bottom:40px}
+  .kicker{font:700 11px/1 'JetBrains Mono',monospace;letter-spacing:3px;text-transform:uppercase;color:var(--teal-dim)}
+  h1{color:var(--txt-hi);font-size:clamp(26px,4.4vw,40px);font-weight:800;letter-spacing:-.5px;margin:12px 0 8px}
+  h2{color:var(--txt-hi);font-size:19px;margin:34px 0 12px}
+  .sub{color:var(--muted);max-width:64ch}
+
+  .overall{margin-top:24px;background:var(--panel);border:1px solid var(--edge);border-radius:12px;padding:16px 20px}
+  .overall .top{display:flex;justify-content:space-between;font-size:13px;margin-bottom:10px}
+  .overall .top b{color:var(--txt-hi)}
+  .track{height:10px;border-radius:6px;background:#0a1714;overflow:hidden;border:1px solid var(--edge)}
+  .fill{height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,var(--teal-dim),var(--teal));
+    box-shadow:0 0 14px rgba(47,230,182,.5);animation:grow 1.4s ease forwards}
+  @keyframes grow{to{width:var(--w,42%)}}
+
+  .phase{position:relative;padding:0 0 14px 46px;margin-bottom:8px}
+  .phase::before{content:"";position:absolute;left:15px;top:6px;bottom:-8px;width:2px;background:var(--edge)}
+  .phase:last-child::before{display:none}
+  .phase>.pin{position:absolute;left:0;top:2px;width:32px;height:32px;border-radius:50%;background:var(--panel-2);
+    border:2px solid var(--teal-dim);display:grid;place-items:center;font:700 13px 'JetBrains Mono',monospace;color:var(--teal);z-index:2}
+  .phase.done>.pin{background:var(--teal);border-color:var(--teal);color:var(--bg)}
+  .phase.active>.pin{border-color:var(--teal);box-shadow:0 0 0 4px rgba(47,230,182,.15);animation:beat 2s infinite}
+  @keyframes beat{50%{box-shadow:0 0 0 8px rgba(47,230,182,.05)}}
+  .phase .card{background:var(--panel);border:1px solid var(--edge);border-radius:12px;padding:18px 20px;margin-left:4px}
+  .phase.active .card{border-color:var(--teal-dim)}
+  .ph-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+  .ph-head h3{font-size:17px;color:var(--txt-hi);font-weight:700}
+  .tag{font:600 10.5px/1 'JetBrains Mono',monospace;letter-spacing:.5px;padding:5px 9px;border-radius:20px;border:1px solid currentColor}
+  .tag.t{color:var(--cyan)} .tag.o{color:var(--gold)} .tag.d{color:var(--done)} .tag.now{color:var(--teal);background:rgba(47,230,182,.1)}
+  .ph-desc{color:var(--txt);font-size:14px;margin-bottom:14px}
+
+  ul.tasks{list-style:none;margin:6px 0 14px}
+  ul.tasks li{display:flex;align-items:flex-start;gap:10px;padding:6px 0;font-size:14px}
+  ul.tasks .box{width:18px;height:18px;border-radius:5px;border:1.5px solid var(--edge);flex-shrink:0;margin-top:2px;position:relative}
+  ul.tasks li.x .box{background:var(--teal);border-color:var(--teal)}
+  ul.tasks li.x .box::after{content:"✓";position:absolute;inset:0;display:grid;place-items:center;color:var(--bg);font-size:12px;font-weight:800}
+  ul.tasks li.x{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--teal-dim)}
+
+  .milestone{display:inline-flex;align-items:center;gap:8px;margin-top:8px;color:var(--gold);font-size:13px;font-weight:600}
+  .milestone::before{content:"◆";color:var(--gold)}
+
+  .tbl-wrap{overflow-x:auto;border:1px solid var(--edge);border-radius:12px;background:var(--panel)}
+  table{border-collapse:collapse;width:100%;font-size:13.5px}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--edge);vertical-align:top}
+  th{color:var(--txt-hi);font-weight:700;background:var(--panel-2)}
+  tr:last-child td{border-bottom:none}
+  .bad{color:var(--rose);font-weight:600}
+  .ok{color:var(--teal);font-weight:600}
+  ul.plain{margin:8px 0 0 20px;font-size:14px}
+  ul.plain li{margin:4px 0}
+
+  footer{margin-top:44px;padding-top:16px;border-top:1px solid var(--edge);color:var(--muted);
+    font:500 12px 'JetBrains Mono',monospace;letter-spacing:1px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="kicker">Implementation Plan · CIMD-4534 · cpp-context-staging-prosecutors-spi</div>
+    <h1>Accept SPI-IN offences with a missing, blank or over-long offence code</h1>
+    <p class="sub">SPI side of CIMD-4534. SPI-IN must stop rejecting these offences. Today the sender gets MDI 309 for a blank code, and OI 1310 for a missing <code>OffenceCode</code> element or a code longer than 8 characters. Instead SPI passes the case to Prosecution Case File (PCF) with <code>offenceCode: ""</code>. PCF then puts it in the SPI error queue as <code>OFFENCE_CODE_IS_INVALID</code>. That PCF guard is on PCF branch <code>dev/CIMD-4534</code> and must ship first. Branch: <code>dev/CIMD-4534</code> (from <code>main</code>). Design doc: claude.ai/artifact/2zM82Jy3oWUpyGcVZhxrwM.</p>
+    <div class="overall" style="--w:6%">
+      <div class="top"><span>Overall progress</span><b>Plan ready · awaiting approval</b></div>
+      <div class="track"><div class="fill"></div></div>
+    </div>
+  </header>
+
+  <h2>Decisions this plan implements</h2>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Input from police</th><th>Today</th><th>After this change</th></tr></thead>
+      <tbody>
+        <tr><td>Empty <code>&lt;OffenceCode/&gt;</code></td><td class="bad">MDI 309 InvalidOffenceCode</td><td class="ok">Accepted; sent to PCF as <code>""</code></td></tr>
+        <tr><td>Whitespace-only code (any length)</td><td class="bad">MDI 309; 1310 if longer than 8 characters</td><td class="ok">Accepted; sent as <code>""</code></td></tr>
+        <tr><td>No <code>OffenceCode</code> element</td><td class="bad">OI 1310 UnusableDataStream (XSD)</td><td class="ok">Accepted; sent as <code>""</code></td></tr>
+        <tr><td>Code longer than 8 characters</td><td class="bad">OI 1310 (XSD <code>maxLength 8</code>)</td><td class="ok">Accepted; sent as <code>""</code>; WARN log with the original code</td></tr>
+        <tr><td>Valid code (1–8 characters)</td><td>Accepted</td><td>Unchanged</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="sub" style="margin-top:10px">The original code stays in the SPI event store (<code>prosecution-case-received</code>). Only the PCF command gets <code>""</code>. PCF's own 8-character limit is shared by all channels, so it is left unchanged (agreed 1 Dec 2026).</p>
+
+  <h2>Phases</h2>
+
+  <div class="phase done">
+    <div class="pin">1</div>
+    <div class="card">
+      <div class="ph-head"><h3>Scope and branch</h3><span class="tag d">Done</span></div>
+      <ul class="tasks">
+        <li class="x"><span class="box"></span>Branch <code>dev/CIMD-4534</code> from <code>main</code> (level with <code>origin/main</code>)</li>
+        <li class="x"><span class="box"></span>Checked every read of the offence code (<code>BaseOffenseConverter</code>, <code>OffenceConverter</code>, results <code>CourtOffence</code>). All copy the value, so none breaks on null</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="phase active">
+    <div class="pin">2</div>
+    <div class="card">
+      <div class="ph-head"><h3>Contract: CJSE XSD</h3><span class="tag now">Next</span><span class="tag t mono">0.5d</span></div>
+      <div class="ph-desc">Contract first (Constitution Principle I): change the XSD, regenerate JAXB, and only then the Java.</div>
+      <ul class="tasks">
+        <li><span class="box"></span>RED: <code>ObjectUnMarshallerTest</code>. A message with no <code>OffenceCode</code> element, and one with a 12-character code, both unmarshal against <code>CPP-StdProsPoliceCase-v1-2.xsd</code> without a schema error</li>
+        <li><span class="box"></span><code>CPP-StdProsPoliceComplexTypes-v1-2.xsd</code>: add <code>minOccurs="0"</code> to <code>&lt;xsd:element name="OffenceCode" type="OffenceCodeType"/&gt;</code></li>
+        <li><span class="box"></span><code>CPP-StdProsPoliceSimpleTypes-v1-2.xsd</code>: remove <code>&lt;xsd:maxLength value="8"/&gt;</code> from <code>OffenceCodeType</code></li>
+        <li><span class="box"></span><code>mvn clean install</code> on <code>stagingprosecutorsspi-cjse-schema</code> to regenerate JAXB. No hand edits</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="phase">
+    <div class="pin">3</div>
+    <div class="card">
+      <div class="ph-head"><h3>Remove the MDI 309 rule</h3><span class="tag t mono">0.5d</span></div>
+      <ul class="tasks">
+        <li><span class="box"></span>RED: in <code>MDIValidatorTest</code>, replace <code>shouldReturnAppropriateErrorWhenOffenceCodeInvalid</code> with <code>validate_messageWithBlankOffenceCode_should_returnNoMdiError</code> (fixture <code>IndividualDefendantWithoutOffenceCode.xml</code>)</li>
+        <li><span class="box"></span>Delete <code>validation/rules/OffenceCodeValidationRule.java</code>. CDI discovers MDI rules through <code>Instance&lt;MDIValidationRule&gt;</code>, so no wiring changes</li>
+        <li><span class="box"></span>Delete <code>ValidationError.INVALID_OFFENCE_CODE(309)</code>. Old events store code and text as data, so replay is unaffected. The hard-coded 309 <code>RetrieveNotAvailable</code> in <code>GatewayService.retrieve</code> is unrelated and stays</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="phase">
+    <div class="pin">4</div>
+    <div class="card">
+      <div class="ph-head"><h3>Event processor: <code>OffenceConverter</code></h3><span class="tag t mono">0.5d</span></div>
+      <div class="ph-desc">Normalise the code for the PCF command. Any blank code (null, empty or whitespace of any length) becomes <code>""</code>, so PCF's <code>maxLength 8</code> never rejects whitespace. A code longer than 8 characters becomes <code>""</code> plus a WARN log.</div>
+      <ul class="tasks">
+        <li><span class="box"></span>RED: <code>OffenceConverterTest</code> cases for null, <code>""</code>, <code>"   "</code>, 12 spaces and a 12-character code (all become <code>""</code>), plus an exactly 8-character code and a normal code (both unchanged)</li>
+        <li><span class="box"></span><code>OffenceConverter</code>: add a private <code>toPcfOffenceCode(...)</code> using <code>StringUtils.isBlank</code> and a length check</li>
+        <li><span class="box"></span>WARN log via SLF4J: offence sequence number, code length, original code. No URN, defendant data or other case identifiers. The offence code is public CJS reference data, not PII</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="phase">
+    <div class="pin">5</div>
+    <div class="card">
+      <div class="ph-head"><h3>Integration tests and review loop</h3><span class="tag t mono">1d</span></div>
+      <div class="ph-desc">Run <code>mvn clean &amp;&amp; ./runIntegrationTests.sh</code> with <code>CPP_DOCKER_DIR</code> set (docker branch <code>java-17</code>, JDK 17). It must be green, and no IT may be weakened. Then run code-reviewer, qa and spec-validator until all pass.</div>
+      <ul class="tasks">
+        <li><span class="box"></span><code>MDIErrorsIT</code>: replace <code>sendSPIInWithMDIValidationErrorNoOffenceCode</code>. <code>MDINoOffenceCode.xml</code> now gets a Success response, and <code>verifyCCCommand</code> shows <code>offenceCode: ""</code></li>
+        <li><span class="box"></span>New ITs: missing <code>OffenceCode</code> element, and a 12-character code. Both accepted, with no OI 1310, and the PCF command carries <code>""</code></li>
+        <li><span class="box"></span>Remove the 309 helpers <code>SPIInSoapHelper.sendAndVerifyErrorWithNoOffenceCode</code> and <code>SPISoapAdapterHelper.validateSubmitResponseCodeForNoOffenceCode</code> (keep line 130, the retrieve 309 check)</li>
+        <li><span class="box"></span>Regression: valid-code SPI ITs unchanged</li>
+      </ul>
+      <span class="milestone">SPI PR ready. Ships after, or together with, the PCF change</span>
+    </div>
+  </div>
+
+  <h2>Three-layer impact (SPI)</h2>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Layer</th><th>Changed?</th><th>Why</th></tr></thead>
+      <tbody>
+        <tr><td>Command side (SOAP intake: XSD and MDI)</td><td>Yes</td><td>XSD relaxed, MDI 309 rule removed. No new commands or events.</td></tr>
+        <tr><td>Event listener (viewstore)</td><td>No</td><td><code>baseOffence.json</code> already has <code>offenceCode</code> optional with no length limit, so the event shape is unchanged.</td></tr>
+        <tr><td>Event processor (SPI → PCF)</td><td>Yes</td><td><code>OffenceConverter</code> normalises the code to <code>""</code>.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Risks and notes</h2>
+  <ul class="plain">
+    <li>Interface change: the XSD now accepts a missing or over-long <code>OffenceCode</code>. Tell the CJSE interface owner. The same offence type is used for resulted cases, where the change only makes validation more permissive.</li>
+    <li>Release order: PCF must be live before, or with, this change. Otherwise blank codes fail inside PCF after SPI has replied Success.</li>
+    <li><code>spiOffence.json</code> still has <code>maxLength 8</code>, but nothing on this path uses it, so it is left unchanged to avoid churning the contract.</li>
+    <li>Azure filter functions do not read the offence code, so they are unaffected.</li>
+  </ul>
+
+  <footer>CIMD-4534 · SPI IMPLEMENTATION PLAN v1 · 2026-12-01</footer>
+</div>
+</body>
+</html>
