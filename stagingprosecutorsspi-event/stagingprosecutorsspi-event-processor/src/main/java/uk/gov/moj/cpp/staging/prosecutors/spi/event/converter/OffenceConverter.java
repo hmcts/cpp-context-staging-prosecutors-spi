@@ -54,21 +54,22 @@ public class OffenceConverter implements Converter<PoliceOffense, Offence> {
     }
 
     /**
-     * CIMD-4534: a missing, blank or over-long offence code is sent to Prosecution Case File as "",
-     * which raises OFFENCE_CODE_IS_INVALID and puts the case in the SPI error queue. PCF limits the
-     * code to 8 characters for every channel, so an over-long code is logged here for tracking; the
-     * original value stays in the SPI event store.
+     * CIMD-4534: surrounding whitespace is trimmed; a missing, blank or (after trimming) over-long offence
+     * code is then sent to Prosecution Case File as "", which raises OFFENCE_CODE_IS_INVALID and puts the
+     * case in the SPI error queue. PCF limits the code to 8 characters for every channel, so an over-long
+     * code is logged here for tracking; the original value stays in the SPI event store.
      */
     private String toPcfOffenceCode(final String offenceCode, final Integer offenceSequenceNumber) {
         if (isBlank(offenceCode)) {
             return EMPTY;
         }
-        if (offenceCode.length() > PCF_MAX_OFFENCE_CODE_LENGTH) {
+        final String trimmedOffenceCode = offenceCode.trim();
+        if (trimmedOffenceCode.length() > PCF_MAX_OFFENCE_CODE_LENGTH) {
             LOGGER.warn("Offence code longer than {} characters sent to Prosecution Case File as blank: offenceSequenceNumber={}, length={}, offenceCode={}",
-                    PCF_MAX_OFFENCE_CODE_LENGTH, offenceSequenceNumber, offenceCode.length(), loggableOffenceCode(offenceCode));
+                    PCF_MAX_OFFENCE_CODE_LENGTH, offenceSequenceNumber, trimmedOffenceCode.length(), loggableOffenceCode(trimmedOffenceCode));
             return EMPTY;
         }
-        return offenceCode;
+        return trimmedOffenceCode;
     }
 
     /**
