@@ -70,6 +70,10 @@ public class OffenceConverter implements Converter<PoliceOffense, Offence> {
         return offenceCode;
     }
 
+    static String loggableOffenceCode(final String offenceCode) {
+        return offenceCode;
+    }
+
     private List<uk.gov.moj.cpp.prosecution.casefile.json.schemas.PoliceVictim> buildOtherPartyVictim(final List<PoliceVictim> otherPartyVictim) {
         return otherPartyVictim.stream()
                 .map(victim ->

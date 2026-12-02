@@ -117,6 +117,23 @@ public class OffenceConverterTest {
             assertThat(convertedOffenceCode("MD71530"), is("MD71530"));
         }
 
+        @Test
+        void loggableOffenceCode_veryLongCode_should_beTruncatedToTwentyCharacters() {
+            final String hugeCode = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+
+            assertThat(OffenceConverter.loggableOffenceCode(hugeCode), is("ABCDEFGHIJKLMNOPQRST..."));
+        }
+
+        @Test
+        void loggableOffenceCode_codeWithControlCharacters_should_haveThemReplaced() {
+            assertThat(OffenceConverter.loggableOffenceCode("MD7\n153\r0\t1234"), is("MD7?153?0?1234"));
+        }
+
+        @Test
+        void loggableOffenceCode_shortCode_should_beUnchanged() {
+            assertThat(OffenceConverter.loggableOffenceCode("MD7153012"), is("MD7153012"));
+        }
+
         private String convertedOffenceCode(final String offenceCode) {
             final PoliceOffense policeOffense = PoliceOffense.policeOffense()
                     .withOtherPartyVictim(Collections.emptyList())
