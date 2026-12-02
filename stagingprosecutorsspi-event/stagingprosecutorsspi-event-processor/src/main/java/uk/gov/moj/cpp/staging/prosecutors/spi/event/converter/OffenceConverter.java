@@ -1,5 +1,8 @@
 package uk.gov.moj.cpp.staging.prosecutors.spi.event.converter;
 
+import static org.apache.commons.lang3.StringUtils.EMPTY;
+import static org.apache.commons.lang3.StringUtils.isBlank;
+
 import uk.gov.justice.services.common.converter.Converter;
 import uk.gov.moj.cpp.prosecution.casefile.json.schemas.AlcoholRelatedOffence;
 import uk.gov.moj.cpp.prosecution.casefile.json.schemas.ContactDetails;
@@ -9,9 +12,6 @@ import uk.gov.moj.cpp.prosecution.casefile.json.schemas.VehicleRelatedOffence;
 import uk.gov.moj.cpp.staging.prosecutors.spi.event.utils.Citation;
 import uk.gov.moj.cpp.staging.prosecutors.spi.json.schemas.PoliceOffense;
 import uk.gov.moj.cpp.staging.prosecutors.spi.json.schemas.PoliceVictim;
-
-import static org.apache.commons.lang3.StringUtils.EMPTY;
-import static org.apache.commons.lang3.StringUtils.isBlank;
 
 import java.util.List;
 import java.util.UUID;
@@ -29,6 +29,7 @@ public class OffenceConverter implements Converter<PoliceOffense, Offence> {
     private static final Integer UNKNOWN = 9;
     private static final Integer NOT_RECORDED_NOT_KNOWN = 0;
     private static final int PCF_MAX_OFFENCE_CODE_LENGTH = 8;
+    private static final int MAX_LOGGED_OFFENCE_CODE_LENGTH = 20;
 
     @Override
     public Offence convert(final PoliceOffense source) {
@@ -64,14 +65,21 @@ public class OffenceConverter implements Converter<PoliceOffense, Offence> {
         }
         if (offenceCode.length() > PCF_MAX_OFFENCE_CODE_LENGTH) {
             LOGGER.warn("Offence code longer than {} characters sent to Prosecution Case File as blank: offenceSequenceNumber={}, length={}, offenceCode={}",
-                    PCF_MAX_OFFENCE_CODE_LENGTH, offenceSequenceNumber, offenceCode.length(), offenceCode);
+                    PCF_MAX_OFFENCE_CODE_LENGTH, offenceSequenceNumber, offenceCode.length(), loggableOffenceCode(offenceCode));
             return EMPTY;
         }
         return offenceCode;
     }
 
+    /**
+     * The offence code comes from the CJSE message and is no longer length-limited by the XSD, so the
+     * value written to the log is capped and stripped of control characters (no log flooding or injection).
+     */
     static String loggableOffenceCode(final String offenceCode) {
-        return offenceCode;
+        final String printable = offenceCode.replaceAll("\\p{Cntrl}", "?");
+        return printable.length() > MAX_LOGGED_OFFENCE_CODE_LENGTH
+                ? printable.substring(0, MAX_LOGGED_OFFENCE_CODE_LENGTH) + "..."
+                : printable;
     }
 
     private List<uk.gov.moj.cpp.prosecution.casefile.json.schemas.PoliceVictim> buildOtherPartyVictim(final List<PoliceVictim> otherPartyVictim) {
