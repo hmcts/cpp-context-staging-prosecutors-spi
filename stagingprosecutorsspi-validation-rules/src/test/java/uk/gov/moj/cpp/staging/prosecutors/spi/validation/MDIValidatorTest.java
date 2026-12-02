@@ -144,14 +144,13 @@ public class MDIValidatorTest {
         assertThat(mdiValidationError.get().getCode(), is(INVALID_EXEC_MODE_CODE));
     }
 
+    // CIMD-4534: a blank offence code is no longer an MDI error; the case goes to the SPI error queue in PCF instead
     @Test
-    public void shouldReturnAppropriateErrorWhenOffenceCodeInvalid() throws IOException {
+    public void validate_messageWithBlankOffenceCode_should_returnNoMdiError() throws IOException {
         final String payload = readFileToString(new File(this.getClass().getClassLoader().getResource("IndividualDefendantWithoutOffenceCode.xml").getFile()));
         submitRequest.setMessage(payload);
         Optional<ValidationError> mdiValidationError = mdiValidator.validate(submitRequest);
-        assertThat(mdiValidationError.isPresent(), is(true));
-        assertThat(mdiValidationError.get().getText(), is(INVALID_OFFENCE_TEXT));
-        assertThat(mdiValidationError.get().getCode(), is(INVALID_OFFENCE_CODE));
+        assertThat(mdiValidationError.isPresent(), is(false));
     }
 
     @Test
