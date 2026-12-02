@@ -179,6 +179,7 @@
 			<xsd:maxLength value="1"/>
 		</xsd:restriction>
 	</xsd:simpleType>
+	<!-- CIMD-4534 local deviation from CJSE Standard Prosecutor Police v1.2: see docs/pipeline/adrs/001-cjse-xsd-offence-code-deviation.md. OffenceCodeType has no maxLength (standard: 8) so a long code reaches the SPI error queue instead of OI 1310. -->
 	<xsd:simpleType name="OffenceCodeType">
 		<xsd:restriction base="xsd:string"/>
 	</xsd:simpleType>

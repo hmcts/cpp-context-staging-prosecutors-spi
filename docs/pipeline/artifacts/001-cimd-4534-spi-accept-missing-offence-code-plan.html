@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- claude-artifact: created=2026-12-01 project=CIMD-4534 kind=report version=1 -->
+<!-- claude-artifact: created=2026-12-01 project=CIMD-4534 kind=report version=2 -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>CIMD-4534 SPI Plan</title>
@@ -97,6 +97,7 @@
         <tr><td>Whitespace-only code (any length)</td><td class="bad">MDI 309; 1310 if longer than 8 characters</td><td class="ok">Accepted; sent as <code>""</code></td></tr>
         <tr><td>No <code>OffenceCode</code> element</td><td class="bad">OI 1310 UnusableDataStream (XSD)</td><td class="ok">Accepted; sent as <code>""</code></td></tr>
         <tr><td>Code longer than 8 characters</td><td class="bad">OI 1310 (XSD <code>maxLength 8</code>)</td><td class="ok">Accepted; sent as <code>""</code>; WARN log with the original code</td></tr>
+        <tr><td>Valid code with surrounding whitespace (e.g. <code>"MD71530  "</code>)</td><td class="bad">OI 1310 if over 8 characters in total</td><td class="ok">Trimmed; sent as <code>"MD71530"</code> (decided 2 Dec 2026)</td></tr>
         <tr><td>Valid code (1–8 characters)</td><td>Accepted</td><td>Unchanged</td></tr>
       </tbody>
     </table>
@@ -184,13 +185,13 @@
 
   <h2>Risks and notes</h2>
   <ul class="plain">
-    <li>Interface change: the XSD now accepts a missing or over-long <code>OffenceCode</code>. Tell the CJSE interface owner. The same offence type is used for resulted cases, where the change only makes validation more permissive.</li>
+    <li>Interface change, recorded in <code>docs/pipeline/adrs/001-cjse-xsd-offence-code-deviation.md</code>, with XML comments next to both XSD changes: the XSD now accepts a missing or over-long <code>OffenceCode</code>. Tell the CJSE interface owner. The same offence type is used for resulted cases, where the change only makes validation more permissive.</li>
     <li>Release order: PCF must be live before, or with, this change. Otherwise blank codes fail inside PCF after SPI has replied Success.</li>
     <li><code>spiOffence.json</code> still has <code>maxLength 8</code>, but nothing on this path uses it, so it is left unchanged to avoid churning the contract.</li>
     <li>Azure filter functions do not read the offence code, so they are unaffected.</li>
   </ul>
 
-  <footer>CIMD-4534 · SPI IMPLEMENTATION PLAN v1 · 2026-12-01</footer>
+  <footer>CIMD-4534 · SPI IMPLEMENTATION PLAN v2 · 2026-12-02 (trim, ADR)</footer>
 </div>
 </body>
 </html>
