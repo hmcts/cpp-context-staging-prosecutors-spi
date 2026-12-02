@@ -149,6 +149,22 @@ public class OffenceConverterTest {
             assertThat(OffenceConverter.loggableOffenceCode("MD7153012"), is("MD7153012"));
         }
 
+        @Test
+        void convert_offenceCodeWithUnicodeWhitespacePadding_should_sendStrippedCode() {
+            assertThat(convertedOffenceCode(" MD71530　"), is("MD71530"));
+        }
+
+        @Test
+        void convert_offenceCodeWithNonBreakingSpace_should_keepItAsPartOfTheCode() {
+            // U+00A0 is not whitespace for isBlank/strip; the code is sent as-is and PCF treats it as an unknown code
+            assertThat(convertedOffenceCode("MD71530 "), is("MD71530 "));
+        }
+
+        @Test
+        void loggableOffenceCode_codeWithUnicodeLineSeparatorsAndBidiControls_should_haveThemReplaced() {
+            assertThat(OffenceConverter.loggableOffenceCode("AB CD EF‮GH\u0085"), is("AB?CD?EF?GH?"));
+        }
+
         private String convertedOffenceCode(final String offenceCode) {
             final PoliceOffense policeOffense = PoliceOffense.policeOffense()
                     .withOtherPartyVictim(Collections.emptyList())
