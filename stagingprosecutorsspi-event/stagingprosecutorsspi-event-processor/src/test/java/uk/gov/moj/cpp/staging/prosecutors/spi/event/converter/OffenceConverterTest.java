@@ -118,6 +118,21 @@ public class OffenceConverterTest {
         }
 
         @Test
+        void convert_validOffenceCodeWithTrailingSpaces_should_sendTrimmedCode() {
+            assertThat(convertedOffenceCode("MD71530  "), is("MD71530"));
+        }
+
+        @Test
+        void convert_validOffenceCodeWithSurroundingWhitespace_should_sendTrimmedCode() {
+            assertThat(convertedOffenceCode(" \tMD715301\n "), is("MD715301"));
+        }
+
+        @Test
+        void convert_offenceCodeLongerThanEightCharactersAfterTrimming_should_sendEmptyOffenceCode() {
+            assertThat(convertedOffenceCode("  MD7153012345  "), is(""));
+        }
+
+        @Test
         void loggableOffenceCode_veryLongCode_should_beTruncatedToTwentyCharacters() {
             final String hugeCode = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 
