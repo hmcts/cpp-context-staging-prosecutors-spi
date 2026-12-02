@@ -11,7 +11,6 @@ import uk.gov.cjse.schemas.endpoint.types.SubmitRequest;
 import uk.gov.moj.cpp.staging.prosecutors.spi.validation.rules.DestinationIdValidationRule;
 import uk.gov.moj.cpp.staging.prosecutors.spi.validation.rules.ExecModeValidationRule;
 import uk.gov.moj.cpp.staging.prosecutors.spi.validation.rules.MDIValidationRule;
-import uk.gov.moj.cpp.staging.prosecutors.spi.validation.rules.OffenceCodeValidationRule;
 import uk.gov.moj.cpp.staging.prosecutors.spi.validation.rules.RequestIdValidationRule;
 import uk.gov.moj.cpp.staging.prosecutors.spi.validation.rules.SourceIdValidationRule;
 
@@ -49,8 +48,6 @@ public class MDIValidatorTest {
     private static final String INVALID_REQUEST_ID_TEXT = "InvalidRequestID";
     private static final int INVALID_EXEC_MODE_CODE = 307;
     private static final String INVALID_EXEC_MODE_TEXT = "ModeError";
-    public static final String INVALID_OFFENCE_TEXT = "InvalidOffenceCode";
-    public static final int INVALID_OFFENCE_CODE = 309;
 
 
     @InjectMocks
@@ -71,8 +68,6 @@ public class MDIValidatorTest {
     @Spy
     private ExecModeValidationRule execModeValidationRule;
 
-    @Spy
-    private OffenceCodeValidationRule offenceCodeValidationRule;
 
 
     private SubmitRequest submitRequest;
@@ -88,7 +83,7 @@ public class MDIValidatorTest {
         submitRequest.setMessage(payload);
 
         List<MDIValidationRule> validationRules =
-                Arrays.asList(sourceIdValidationRule, requestIdValidator, destinationIdValidationRule, execModeValidationRule, offenceCodeValidationRule);
+                Arrays.asList(sourceIdValidationRule, requestIdValidator, destinationIdValidationRule, execModeValidationRule);
 
         when(validatorRules.spliterator()).thenReturn(validationRules.spliterator());
         FieldUtils.writeField(destinationIdValidationRule, "cppSystemId", BOO_LIBRA_AS_DESTINATION_ID, true);
