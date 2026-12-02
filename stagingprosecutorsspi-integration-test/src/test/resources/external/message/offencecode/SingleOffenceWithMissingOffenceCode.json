@@ -44,8 +44,8 @@
               "personFamilyName": "RAMBO"
             },
             "gender": 1,
-            "emailAddress1": "Dvishnu@gmail.com",
-            "emailAddress2": "Dilja@gmail.com",
+            "emailAddress1": "Dvishnu@test.dom",
+            "emailAddress2": "Dilja@test.dom",
             "birthDate": "1974-05-03"
           }
         }

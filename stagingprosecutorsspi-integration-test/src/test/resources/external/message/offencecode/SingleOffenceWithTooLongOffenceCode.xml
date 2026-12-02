@@ -75,8 +75,8 @@
                                                                           &lt;/PersonName&gt;
                                                                           &lt;TelephoneDetails/&gt;
                                                                           &lt;EmailDetails&gt;
-                                                                              &lt;EmailAddress1&gt;Dvishnu@gmail.com&lt;/EmailAddress1&gt;
-                                                                              &lt;EmailAddress2&gt;Dilja@gmail.com&lt;/EmailAddress2&gt;
+                                                                              &lt;EmailAddress1&gt;Dvishnu@test.dom&lt;/EmailAddress1&gt;
+                                                                              &lt;EmailAddress2&gt;Dilja@test.dom&lt;/EmailAddress2&gt;
                                                                           &lt;/EmailDetails&gt;
                                                                           &lt;Birthdate&gt;1974-05-03&lt;/Birthdate&gt;
                                                                           &lt;Gender&gt;1&lt;/Gender&gt;

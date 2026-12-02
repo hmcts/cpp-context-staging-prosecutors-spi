@@ -51,8 +51,8 @@
             "postcode": "A0 0AA"
           },
           "contactDetails": {
-            "primaryEmail": "Dvishnu@gmail.com",
-            "secondaryEmail": "Dilja@gmail.com"
+            "primaryEmail": "Dvishnu@test.dom",
+            "secondaryEmail": "Dilja@test.dom"
           },
           "firstName": "john",
           "givenName2": "PersonGivenName20A",
