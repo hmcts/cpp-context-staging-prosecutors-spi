@@ -16,8 +16,9 @@ code. It must not be rejected back to the police. QA and the PO confirmed what c
 - a code longer than 8 characters.
 
 SPI validates every inbound new-case message against its local copy of the CJSE Standard Prosecutor
-Police v1.2 schema (`stagingprosecutorsspi-cjse-schema/src/main/resources/xsd/`), in
-`DataStreamOIValidationRule` → `ObjectUnMarshaller`. In that copy:
+Police v1.2 schema (`stagingprosecutorsspi-cjse-schema/src/main/resources/xsd/`). This happens at intake in
+`DataStreamOIValidationRule` → `ObjectUnMarshaller`, and again with the same XSD when `SpiStagingCaseProcessor`
+unmarshals the case. In that copy:
 - `OffenceCode` is **mandatory**, because the element in `CPP-StdProsPoliceComplexTypes-v1-2.xsd` has no
   `minOccurs`;
 - `OffenceCodeType` has **`maxLength 8`** (`CPP-StdProsPoliceSimpleTypes-v1-2.xsd`).
@@ -35,10 +36,12 @@ generated is edited by hand.
 
 The rest of the SPI change set:
 - removes MDI error 309 `InvalidOffenceCode` (`OffenceCodeValidationRule`);
-- adds normalisation in the event processor's `OffenceConverter`. It trims surrounding whitespace, then
-  sends a blank code, or a code still longer than 8 characters, to PCF as `""`, which PCF reports as
-  `OFFENCE_CODE_IS_INVALID`;
-- logs over-long codes at WARN for tracking, capped at 20 characters with control characters replaced.
+- adds normalisation in the event processor's `OffenceConverter`. It strips surrounding whitespace
+  (`String.strip()`, the same rule as `isBlank`; a non-breaking space is not whitespace and stays part of
+  the code), then sends a blank code, or a code still longer than 8 characters, to PCF as `""`, which PCF
+  reports as `OFFENCE_CODE_IS_INVALID`;
+- logs over-long codes at WARN for tracking. The logged value is the stripped code, capped at 20 code
+  points, with control, format and line/paragraph-separator characters replaced.
 
 The original code is kept in the SPI event store (`prosecution-case-received`).
 
@@ -62,15 +65,19 @@ The original code is kept in the SPI event store (`prosecution-case-received`).
 - **Maintenance:** whoever next refreshes these XSDs from CJSE must re-apply this deviation. The XML
   comments flag it.
 - **Data:** for an over-long code PCF receives `""`, so a caseworker picks the correct PNLD code. The
-  police's original value is in the SPI event store and in the WARN log, capped at 20 characters.
+  police's original value is kept only in the SPI event store. The WARN log holds the stripped value,
+  capped at 20 code points and sanitised, which is enough to spot and trace such messages.
 - **Release order:** the PCF change (blank-code guard, PCF branch `dev/CIMD-4534`) must be live before
   or together with this change. Otherwise blank codes fail inside PCF after SPI has replied Success.
 - Follow-up: none raised. `spiOffence.json` still declares `maxLength 8`, but nothing on this path uses
   it; it is out of scope.
 
 ## Compliance notes
-- No PII or case identifiers are logged. The WARN contains the offence sequence number, the code length
-  and the code itself, which is public CJS reference data, capped and sanitised.
+- No case or defendant identifiers are logged. The WARN contains the offence sequence number, the code
+  length and the code value. Because an over-long code is not a valid CJS reference code, it is
+  police-supplied free text that could in principle contain anything. The 20-code-point cap and character
+  sanitising limit both the data exposed and log injection. Logging the value was requested explicitly
+  (2026-12-01) to track whether such codes arrive.
 - No schema, RAML or descriptor change on the JSON/event side. The SPI event contract (`baseOffence.json`)
   already allows a missing or long code.
 - MOJ/GDS: the change keeps a human in the loop (error queue and workflow activity) instead of an
