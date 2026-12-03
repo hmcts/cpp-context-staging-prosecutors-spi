@@ -12,8 +12,11 @@ import uk.gov.moj.cpp.staging.prosecutors.spi.json.schemas.PoliceVictim;
 
 import java.time.LocalDate;
 import java.util.Arrays;
+import java.util.Collections;
 
 import org.hamcrest.Matchers;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -74,6 +77,105 @@ public class OffenceConverterTest {
     private static final String WELSH_PROSECUTION_FACTS = "Welsh proscution facts";
     private static final String ENGLISH_WELSH_PROSECUTION_FACTS = "English prosecution facts || Welsh proscution facts";
     private static final String ENGLISH_PROSECUTION_FACTS_WITH_DELIMITER = "English prosecution facts ||";
+
+    @Nested
+    @DisplayName("CIMD-4534: offence code sent to Prosecution Case File")
+    class OffenceCodeForProsecutionCaseFile {
+
+        @Test
+        void convert_nullOffenceCode_should_sendEmptyOffenceCode() {
+            assertThat(convertedOffenceCode(null), is(""));
+        }
+
+        @Test
+        void convert_emptyOffenceCode_should_sendEmptyOffenceCode() {
+            assertThat(convertedOffenceCode(""), is(""));
+        }
+
+        @Test
+        void convert_whitespaceOnlyOffenceCode_should_sendEmptyOffenceCode() {
+            assertThat(convertedOffenceCode("   "), is(""));
+        }
+
+        @Test
+        void convert_whitespaceOnlyOffenceCodeLongerThanEightCharacters_should_sendEmptyOffenceCode() {
+            assertThat(convertedOffenceCode("            "), is(""));
+        }
+
+        @Test
+        void convert_offenceCodeLongerThanEightCharacters_should_sendEmptyOffenceCode() {
+            assertThat(convertedOffenceCode("MD7153012345"), is(""));
+        }
+
+        @Test
+        void convert_offenceCodeOfExactlyEightCharacters_should_sendItUnchanged() {
+            assertThat(convertedOffenceCode("MD715301"), is("MD715301"));
+        }
+
+        @Test
+        void convert_validOffenceCode_should_sendItUnchanged() {
+            assertThat(convertedOffenceCode("MD71530"), is("MD71530"));
+        }
+
+        @Test
+        void convert_validOffenceCodeWithTrailingSpaces_should_sendTrimmedCode() {
+            assertThat(convertedOffenceCode("MD71530  "), is("MD71530"));
+        }
+
+        @Test
+        void convert_validOffenceCodeWithSurroundingWhitespace_should_sendTrimmedCode() {
+            assertThat(convertedOffenceCode(" \tMD715301\n "), is("MD715301"));
+        }
+
+        @Test
+        void convert_offenceCodeLongerThanEightCharactersAfterTrimming_should_sendEmptyOffenceCode() {
+            assertThat(convertedOffenceCode("  MD7153012345  "), is(""));
+        }
+
+        @Test
+        void loggableOffenceCode_veryLongCode_should_beTruncatedToTwentyCharacters() {
+            final String hugeCode = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+
+            assertThat(OffenceConverter.loggableOffenceCode(hugeCode), is("ABCDEFGHIJKLMNOPQRST..."));
+        }
+
+        @Test
+        void loggableOffenceCode_codeWithControlCharacters_should_haveThemReplaced() {
+            assertThat(OffenceConverter.loggableOffenceCode("MD7\n153\r0\t1234"), is("MD7?153?0?1234"));
+        }
+
+        @Test
+        void loggableOffenceCode_shortCode_should_beUnchanged() {
+            assertThat(OffenceConverter.loggableOffenceCode("MD7153012"), is("MD7153012"));
+        }
+
+        @Test
+        void convert_offenceCodeWithUnicodeWhitespacePadding_should_sendStrippedCode() {
+            assertThat(convertedOffenceCode("\u2003MD71530\u3000"), is("MD71530"));
+        }
+
+        @Test
+        void convert_offenceCodeWithNonBreakingSpace_should_keepItAsPartOfTheCode() {
+            // U+00A0 is not whitespace for isBlank/strip; the code is sent as-is and PCF treats it as an unknown code
+            assertThat(convertedOffenceCode("MD71530\u00A0"), is("MD71530\u00A0"));
+        }
+
+        @Test
+        void loggableOffenceCode_codeWithUnicodeLineSeparatorsAndBidiControls_should_haveThemReplaced() {
+            assertThat(OffenceConverter.loggableOffenceCode("AB\u2028CD\u2029EF\u202EGH\u0085"), is("AB?CD?EF?GH?"));
+        }
+
+        private String convertedOffenceCode(final String offenceCode) {
+            final PoliceOffense policeOffense = PoliceOffense.policeOffense()
+                    .withOtherPartyVictim(Collections.emptyList())
+                    .withBaseOffenceDetails(BaseOffense.baseOffense()
+                            .withOffenceCode(offenceCode)
+                            .withOffenceSequenceNumber(1)
+                            .build())
+                    .build();
+            return new OffenceConverter().convert(policeOffense).getOffenceCode();
+        }
+    }
 
     @Test
     public void shouldHaveCorrectFieldsAfterConvertingPoliceOffenseToOffence() {

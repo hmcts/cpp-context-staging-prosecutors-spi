@@ -1,5 +1,8 @@
 package uk.gov.moj.cpp.staging.prosecutors.spi.event.converter;
 
+import static org.apache.commons.lang3.StringUtils.EMPTY;
+import static org.apache.commons.lang3.StringUtils.isBlank;
+
 import uk.gov.justice.services.common.converter.Converter;
 import uk.gov.moj.cpp.prosecution.casefile.json.schemas.AlcoholRelatedOffence;
 import uk.gov.moj.cpp.prosecution.casefile.json.schemas.ContactDetails;
@@ -14,19 +17,26 @@ import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 
 public class OffenceConverter implements Converter<PoliceOffense, Offence> {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(OffenceConverter.class);
 
     private static final String DELIMITER_FOR_WELSH = "\\|\\|";
     private static final Integer UNKNOWN = 9;
     private static final Integer NOT_RECORDED_NOT_KNOWN = 0;
+    private static final int PCF_MAX_OFFENCE_CODE_LENGTH = 8;
+    private static final int MAX_LOGGED_OFFENCE_CODE_LENGTH = 20;
 
     @Override
     public Offence convert(final PoliceOffense source) {
         return Offence.offence()
                 .withOffenceId(UUID.randomUUID())
                 .withChargeDate(source.getBaseOffenceDetails().getChargeDate())
-                .withOffenceCode(source.getBaseOffenceDetails().getOffenceCode())
+                .withOffenceCode(toPcfOffenceCode(source.getBaseOffenceDetails().getOffenceCode(), source.getBaseOffenceDetails().getOffenceSequenceNumber()))
                 .withOffenceCommittedDate(source.getBaseOffenceDetails().getOffenceDateStartDate())
                 .withOffenceCommittedEndDate(source.getBaseOffenceDetails().getOffenceEndDate())
                 .withOffenceDateCode(source.getBaseOffenceDetails().getOffenceDateCode())
@@ -41,6 +51,39 @@ public class OffenceConverter implements Converter<PoliceOffense, Offence> {
                 .withAlcoholRelatedOffence(getAlcoholRelatedOffence(source))
                 .withArrestDate(source.getBaseOffenceDetails().getArrestDate())
                 .build();
+    }
+
+    /**
+     * CIMD-4534: surrounding whitespace (Character.isWhitespace, same rule as isBlank) is stripped; a missing, blank or (after trimming) over-long offence
+     * code is then sent to Prosecution Case File as "", which raises OFFENCE_CODE_IS_INVALID and puts the
+     * case in the SPI error queue. PCF limits the code to 8 characters for every channel, so an over-long
+     * code is logged here for tracking; the original value stays in the SPI event store.
+     */
+    private String toPcfOffenceCode(final String offenceCode, final Integer offenceSequenceNumber) {
+        if (isBlank(offenceCode)) {
+            return EMPTY;
+        }
+        final String trimmedOffenceCode = offenceCode.strip();
+        if (trimmedOffenceCode.length() > PCF_MAX_OFFENCE_CODE_LENGTH) {
+            LOGGER.warn("Offence code longer than {} characters sent to Prosecution Case File as blank: offenceSequenceNumber={}, length={}, offenceCode={}",
+                    PCF_MAX_OFFENCE_CODE_LENGTH, offenceSequenceNumber, trimmedOffenceCode.length(), loggableOffenceCode(trimmedOffenceCode));
+            return EMPTY;
+        }
+        return trimmedOffenceCode;
+    }
+
+    /**
+     * The offence code comes from the CJSE message and is no longer length-limited by the XSD, so the
+     * value written to the log is capped (by code point, before sanitising) and control, format and line/paragraph
+     * separator characters are replaced (no log flooding, line injection or bidi spoofing).
+     */
+    static String loggableOffenceCode(final String offenceCode) {
+        final boolean tooLong = offenceCode.codePointCount(0, offenceCode.length()) > MAX_LOGGED_OFFENCE_CODE_LENGTH;
+        final String capped = tooLong
+                ? offenceCode.substring(0, offenceCode.offsetByCodePoints(0, MAX_LOGGED_OFFENCE_CODE_LENGTH))
+                : offenceCode;
+        final String printable = capped.replaceAll("[\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}]", "?");
+        return tooLong ? printable + "..." : printable;
     }
 
     private List<uk.gov.moj.cpp.prosecution.casefile.json.schemas.PoliceVictim> buildOtherPartyVictim(final List<PoliceVictim> otherPartyVictim) {
