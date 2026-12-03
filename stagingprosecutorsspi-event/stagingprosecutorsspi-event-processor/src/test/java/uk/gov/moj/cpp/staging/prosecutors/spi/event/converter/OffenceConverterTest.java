@@ -151,18 +151,18 @@ public class OffenceConverterTest {
 
         @Test
         void convert_offenceCodeWithUnicodeWhitespacePadding_should_sendStrippedCode() {
-            assertThat(convertedOffenceCode(" MD71530　"), is("MD71530"));
+            assertThat(convertedOffenceCode("\u2003MD71530\u3000"), is("MD71530"));
         }
 
         @Test
         void convert_offenceCodeWithNonBreakingSpace_should_keepItAsPartOfTheCode() {
             // U+00A0 is not whitespace for isBlank/strip; the code is sent as-is and PCF treats it as an unknown code
-            assertThat(convertedOffenceCode("MD71530 "), is("MD71530 "));
+            assertThat(convertedOffenceCode("MD71530\u00A0"), is("MD71530\u00A0"));
         }
 
         @Test
         void loggableOffenceCode_codeWithUnicodeLineSeparatorsAndBidiControls_should_haveThemReplaced() {
-            assertThat(OffenceConverter.loggableOffenceCode("AB CD EF‮GH\u0085"), is("AB?CD?EF?GH?"));
+            assertThat(OffenceConverter.loggableOffenceCode("AB\u2028CD\u2029EF\u202EGH\u0085"), is("AB?CD?EF?GH?"));
         }
 
         private String convertedOffenceCode(final String offenceCode) {
