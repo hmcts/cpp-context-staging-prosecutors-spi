@@ -140,7 +140,7 @@
                                                                   &lt;/libra:Address&gt;
                                                                   &lt;libra:PersonEthnicity&gt;
                                                                       &lt;libra:ObservedEthnicity&gt;4&lt;/libra:ObservedEthnicity&gt;
-                                                                      &lt;libra:SelfDefinedEthnicity&gt;A1&lt;/libra:SelfDefinedEthnicity&gt;
+                                                                      &lt;libra:SelfDefinedEthnicity&gt;A,&lt;/libra:SelfDefinedEthnicity&gt;
                                                                   &lt;/libra:PersonEthnicity&gt;
                                                                   &lt;libra:OccupationCode&gt;50&lt;/libra:OccupationCode&gt;
                                                                   &lt;libra:Occupation&gt;Occupation0&lt;/libra:Occupation&gt;
@@ -210,7 +210,7 @@
                                                                       &lt;/libra:Address&gt;
                                                                       &lt;libra:PersonEthnicity&gt;
                                                                           &lt;libra:ObservedEthnicity&gt;6&lt;/libra:ObservedEthnicity&gt;
-                                                                          &lt;libra:SelfDefinedEthnicity&gt;B1&lt;/libra:SelfDefinedEthnicity&gt;
+                                                                          &lt;libra:SelfDefinedEthnicity&gt;B,&lt;/libra:SelfDefinedEthnicity&gt;
                                                                       &lt;/libra:PersonEthnicity&gt;
                                                                   &lt;/libra:ParentGuardianDetails&gt;
                                                               &lt;/libra:PoliceIndividualDefendant&gt;
@@ -307,7 +307,7 @@
                                                                       &lt;libra:Gender&gt;0&lt;/libra:Gender&gt;
                                                                       &lt;libra:PersonEthnicity&gt;
                                                                           &lt;libra:ObservedEthnicity&gt;8&lt;/libra:ObservedEthnicity&gt;
-                                                                          &lt;libra:SelfDefinedEthnicity&gt;B1&lt;/libra:SelfDefinedEthnicity&gt;
+                                                                          &lt;libra:SelfDefinedEthnicity&gt;B,&lt;/libra:SelfDefinedEthnicity&gt;
                                                                       &lt;/libra:PersonEthnicity&gt;
                                                                   &lt;/libra:OtherPartyVictim&gt;
                                                               &lt;/libra:Offence&gt;

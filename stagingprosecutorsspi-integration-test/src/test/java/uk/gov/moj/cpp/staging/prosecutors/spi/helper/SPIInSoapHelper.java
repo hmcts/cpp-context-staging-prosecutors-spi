@@ -114,7 +114,6 @@ public class SPIInSoapHelper {
     public static final String INPUT_SPI_MDI_NO_SOURCE_ID = "external/message/errors/MDINoSourceId.xml";
     public static final String INPUT_SPI_MDI_NO_DESTINATION_ID = "external/message/errors/MDINoDestinationId.xml";
     public static final String INPUT_SPI_MDI_NO_EXEC_MODE = "external/message/errors/MDINoExecMode.xml";
-    public static final String INPUT_SPI_MDI_NO_OFFENCE_CODE = "external/message/errors/MDINoOffenceCode.xml";
     public static final String INPUT_MINIMAL_SPI_MDI_MESSAGE = "external/message/errors/MDIMinimalSPIMessage.xml";
 
     public static final String OIValidation_MANDATORY_FIELDS = "external/message/OIValidationForMandatoryFields.xml";
@@ -251,12 +250,6 @@ public class SPIInSoapHelper {
     public static void sendAndVerifyErrorWithNoRequestId(final String urn, final String inputResource, final String correlationId) {
         final SubmitResponse submitResponse = sendPayload(urn, inputResource, correlationId);
         SPISoapAdapterHelper.validateSubmitResponseCodeForInvalidRequestId(submitResponse);
-
-    }
-
-    public static void sendAndVerifyErrorWithNoOffenceCode(final String urn, final String inputResource, final String correlationId) {
-        final SubmitResponse submitResponse = sendPayload(urn, inputResource, correlationId);
-        SPISoapAdapterHelper.validateSubmitResponseCodeForNoOffenceCode(submitResponse);
 
     }
 
@@ -430,6 +423,30 @@ public class SPIInSoapHelper {
                 new Customization("requestID", (o1, o2) -> true),
                 new Customization("message", (o1, o2) -> true)
         ));
+    }
+
+    /**
+     * Waits for the async error response prepared for the given correlation id and asserts that its
+     * operation status carries the given error code and response context (for example 1310 UnusableDataStream).
+     */
+    public void validateCppMessagePreparedEventWithErrorCode(final String correlationId, final int errorCode, final String responseContext) {
+        final StringBuffer preparedMessage = new StringBuffer();
+
+        Awaitility.await().timeout(30, TimeUnit.SECONDS)
+                .pollInterval(500, TimeUnit.MILLISECONDS)
+                .pollDelay(500, TimeUnit.MILLISECONDS)
+                .until(
+                        () -> {
+                            preparedMessage.setLength(0);
+                            preparedMessage.append(cppMessagePreparedForSending.retrieveMessage(10000L).orElse(""));
+                            return preparedMessage.toString();
+                        },
+                        containsString(correlationId));
+
+        final String responseMessage = new JSONObject(preparedMessage.toString()).getJSONObject("submitRequest").getString("message")
+                .replace("&lt;", "<").replace("&gt;", ">");
+        assertThat(responseMessage, containsString("<Code>" + errorCode + "</Code>"));
+        assertThat(responseMessage, containsString("<ResponseContext>" + responseContext + "</ResponseContext>"));
     }
 
     public SubmitResponse sendSPIInMessage(final String spiInMessage, final String requestId) throws DatatypeConfigurationException {
