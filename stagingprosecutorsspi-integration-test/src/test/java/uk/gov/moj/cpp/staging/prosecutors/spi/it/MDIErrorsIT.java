@@ -28,7 +28,6 @@ public class MDIErrorsIT extends AbstractIT {
         TEST_CONFIG_INSTANCE.setUp();
     }
 
-
     @Test
     public void sendSPIInWithMDIValidationErrorNoRequestId() {
         sendAndVerifyErrorWithNoRequestId(TEST_CONFIG_INSTANCE.getURN(), INPUT_SPI_MDI_NO_REQUEST_ID, TEST_CONFIG_INSTANCE.getCorrelationId());

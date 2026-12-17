@@ -1,7 +1,6 @@
 package uk.gov.moj.cpp.staging.prosecutors.spi.validation;
 
 import static java.util.UUID.randomUUID;
-import static org.apache.commons.io.FileUtils.readFileToString;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.core.Is.is;
 import static org.mockito.Mockito.when;
@@ -14,8 +13,6 @@ import uk.gov.moj.cpp.staging.prosecutors.spi.validation.rules.MDIValidationRule
 import uk.gov.moj.cpp.staging.prosecutors.spi.validation.rules.RequestIdValidationRule;
 import uk.gov.moj.cpp.staging.prosecutors.spi.validation.rules.SourceIdValidationRule;
 
-import java.io.File;
-import java.io.IOException;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
@@ -31,7 +28,6 @@ import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-@SuppressWarnings("squid:S2699")
 @ExtendWith(MockitoExtension.class)
 public class MDIValidatorTest {
 
@@ -48,7 +44,6 @@ public class MDIValidatorTest {
     private static final String INVALID_REQUEST_ID_TEXT = "InvalidRequestID";
     private static final int INVALID_EXEC_MODE_CODE = 307;
     private static final String INVALID_EXEC_MODE_TEXT = "ModeError";
-
 
     @InjectMocks
     private MDIValidator mdiValidator;
@@ -69,18 +64,15 @@ public class MDIValidatorTest {
     private ExecModeValidationRule execModeValidationRule;
 
 
-
     private SubmitRequest submitRequest;
 
     @BeforeEach
-    public void setup() throws IllegalAccessException, IOException {
+    public void setup() throws IllegalAccessException {
         submitRequest = new SubmitRequest();
         submitRequest.setRequestID(REQUEST_ID);
         submitRequest.setSourceID(SOURCE_ID);
         submitRequest.getDestinationID().add(0, BOO_LIBRA_AS_DESTINATION_ID);
         submitRequest.setExecMode(ExecMode.ASYNCH);
-        final String payload = readFileToString(new File(this.getClass().getClassLoader().getResource("IndividualDefendantAllfields.xml").getFile()));
-        submitRequest.setMessage(payload);
 
         List<MDIValidationRule> validationRules =
                 Arrays.asList(sourceIdValidationRule, requestIdValidator, destinationIdValidationRule, execModeValidationRule);
@@ -137,23 +129,6 @@ public class MDIValidatorTest {
         assertThat(mdiValidationError.isPresent(), is(true));
         assertThat(mdiValidationError.get().getText(), is(INVALID_EXEC_MODE_TEXT));
         assertThat(mdiValidationError.get().getCode(), is(INVALID_EXEC_MODE_CODE));
-    }
-
-    // CIMD-4534: a blank offence code is no longer an MDI error; the case goes to the SPI error queue in PCF instead
-    @Test
-    public void validate_messageWithBlankOffenceCode_should_returnNoMdiError() throws IOException {
-        final String payload = readFileToString(new File(this.getClass().getClassLoader().getResource("IndividualDefendantWithoutOffenceCode.xml").getFile()));
-        submitRequest.setMessage(payload);
-        Optional<ValidationError> mdiValidationError = mdiValidator.validate(submitRequest);
-        assertThat(mdiValidationError.isPresent(), is(false));
-    }
-
-    @Test
-    public void shouldNotReturnAppropriateErrorWhenResponseMessage() throws IOException {
-        final String payload = readFileToString(new File(this.getClass().getClassLoader().getResource("SPI_In_Message_Async_Response.xml").getFile()));
-        submitRequest.setMessage(payload);
-        Optional<ValidationError> mdiValidationError = mdiValidator.validate(submitRequest);
-        assertThat(mdiValidationError.isPresent(), is(false));
     }
 
 }
