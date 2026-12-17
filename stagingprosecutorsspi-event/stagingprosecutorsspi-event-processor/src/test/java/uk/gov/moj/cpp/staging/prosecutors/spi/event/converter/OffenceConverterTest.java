@@ -1,5 +1,6 @@
 package uk.gov.moj.cpp.staging.prosecutors.spi.event.converter;
 
+import static java.util.Collections.emptyList;
 import static org.hamcrest.core.Is.is;
 import static org.hamcrest.core.IsNull.nullValue;
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -177,6 +178,44 @@ public class OffenceConverterTest {
         assertThat(offence.getOffenceWording(), is(ENGLISH_OFFENCE_WORDING_REMOVED_SINGLE_OTHER_CITATION));
         assertThat(offence.getOffenceWordingWelsh(), is(WELSH_OFFENCE_WORDING));
 
+    }
+
+    // CIMD-4534: a blank offence code is passed to Prosecution Case File unchanged; PCF raises OFFENCE_CODE_IS_INVALID
+    // and the case goes to the SPI error queue
+    @Test
+    void convert_emptyOffenceCode_should_sendEmptyOffenceCodeToPcf() {
+        final Offence offence = new OffenceConverter().convert(getPoliceOffenceWithOffenceCode(""));
+
+        assertThat(offence.getOffenceCode(), is(""));
+    }
+
+    @Test
+    void convert_whitespaceOnlyOffenceCode_should_sendOffenceCodeToPcfUnchanged() {
+        final Offence offence = new OffenceConverter().convert(getPoliceOffenceWithOffenceCode("   "));
+
+        assertThat(offence.getOffenceCode(), is("   "));
+    }
+
+    @Test
+    void convert_offenceCode_should_sendOffenceCodeToPcf() {
+        final Offence offence = new OffenceConverter().convert(getPoliceOffenceWithOffenceCode("MD71530"));
+
+        assertThat(offence.getOffenceCode(), is("MD71530"));
+    }
+
+    private PoliceOffense getPoliceOffenceWithOffenceCode(final String offenceCode) {
+        return PoliceOffense.policeOffense()
+                .withProsecutionFacts(ENGLISH_PROSECUTION_FACTS)
+                .withOtherPartyVictim(emptyList())
+                .withBaseOffenceDetails(
+                        BaseOffense.baseOffense()
+                                .withOffenceCode(offenceCode)
+                                .withOffenceSequenceNumber(1)
+                                .withOffenceWording(ENGLISH_OFFENCE_WORDING)
+                                .withOffenceDateStartDate(LocalDate.of(2018, 9, 16))
+                                .withChargeDate(LocalDate.of(2018, 9, 20))
+                                .build())
+                .build();
     }
 
     private PoliceOffense getMockPoliceOffence(final String OffenceWording, final String prosecutionFacts) {

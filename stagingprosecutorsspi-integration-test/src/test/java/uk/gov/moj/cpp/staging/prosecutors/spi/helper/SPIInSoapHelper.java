@@ -425,6 +425,30 @@ public class SPIInSoapHelper {
         ));
     }
 
+    /**
+     * Waits for the async error response prepared for the given correlation id and asserts that its
+     * operation status carries the given error code and response context (for example 1310 UnusableDataStream).
+     */
+    public void validateCppMessagePreparedEventWithErrorCode(final String correlationId, final int errorCode, final String responseContext) {
+        final StringBuffer preparedMessage = new StringBuffer();
+
+        Awaitility.await().timeout(30, TimeUnit.SECONDS)
+                .pollInterval(500, TimeUnit.MILLISECONDS)
+                .pollDelay(500, TimeUnit.MILLISECONDS)
+                .until(
+                        () -> {
+                            preparedMessage.setLength(0);
+                            preparedMessage.append(cppMessagePreparedForSending.retrieveMessage(10000L).orElse(""));
+                            return preparedMessage.toString();
+                        },
+                        containsString(correlationId));
+
+        final String responseMessage = new JSONObject(preparedMessage.toString()).getJSONObject("submitRequest").getString("message")
+                .replace("&lt;", "<").replace("&gt;", ">");
+        assertThat(responseMessage, containsString("<Code>" + errorCode + "</Code>"));
+        assertThat(responseMessage, containsString("<ResponseContext>" + responseContext + "</ResponseContext>"));
+    }
+
     public SubmitResponse sendSPIInMessage(final String spiInMessage, final String requestId) throws DatatypeConfigurationException {
         final SubmitRequest submitRequest = SubmitRequestBuilder
                 .aSubmitRequestToCPP(requestId, spiInMessage)
